@@ -32,18 +32,19 @@ class PoseDetector:
         keypoints_xy = results[0].keypoints.xy.cpu().numpy()
         keypoints_conf = results[0].keypoints.conf.cpu().numpy()
 
-        for i, person_id in enumerate(ids):
-            # Combine xy and conf for easier processing later
-            kps = []
-            for j in range(len(keypoints_xy[i])):
-                x, y = keypoints_xy[i][j]
-                c = keypoints_conf[i][j] if keypoints_conf is not None else 0.0
-                kps.append([x, y, c])
+        if keypoints_conf is not None:
+            # Vectorized combination of xy and confidence
+            combined_keypoints = np.concatenate([keypoints_xy, keypoints_conf[..., np.newaxis]], axis=-1)
+        else:
+            zeros = np.zeros((*keypoints_xy.shape[:-1], 1), dtype=keypoints_xy.dtype)
+            combined_keypoints = np.concatenate([keypoints_xy, zeros], axis=-1)
 
+        for i, person_id in enumerate(ids):
+            kps = combined_keypoints[i]
             persons[person_id] = {
                 'bbox': bboxes[i],
-                'keypoints': np.array(kps),
-                'conf': np.mean(kps, axis=0)[2] # Average keypoint confidence as proxy
+                'keypoints': kps,
+                'conf': np.mean(kps[:, 2]) # Average keypoint confidence as proxy
             }
         
         return persons
