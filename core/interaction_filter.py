@@ -119,7 +119,7 @@ class InteractionFilter:
         to_remove = []
         ended_interactions = []
         
-        for pair, data in list(self.active_interactions.items()):
+        for pair, data in self.active_interactions.items():
             if pair in current_pairs:
                 data['count'] += 1
                 # Trigger logic
