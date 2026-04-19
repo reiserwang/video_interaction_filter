@@ -5,20 +5,38 @@ class Comparator:
     def __init__(self):
         # Stats per method
         # Structure: { method_name: { 'interactions': 0, 'triggers': 0, 'overlap_frames': 0, 'annotations': [] } }
-        self.stats = defaultdict(lambda: {
+        self.stats = {}
+        self.processing_stats = {}
+
+    @staticmethod
+    def _get_default_stats():
+        """Centralized stats schema definition."""
+        return {
             'interactions': 0,
             'triggers': 0,
             'overlap_frames': 0,
             'annotations': []
-        })
-        self.processing_stats = {}
+        }
+
+    def _ensure_method_stats(self, method_name):
+        """Defensively ensure method entry exists with all required keys."""
+        if method_name not in self.stats:
+            self.stats[method_name] = self._get_default_stats()
+        else:
+            # Ensure all keys exist (handles partial initialization)
+            defaults = self._get_default_stats()
+            for key, val in defaults.items():
+                if key not in self.stats[method_name]:
+                    self.stats[method_name][key] = val
 
     def update(self, method_name, has_overlap, is_interaction, triggered):
+        self._ensure_method_stats(method_name)
         self.stats[method_name]['overlap_frames'] += 1 if has_overlap else 0
         self.stats[method_name]['interactions'] += 1 if is_interaction else 0
         self.stats[method_name]['triggers'] += 1 if triggered else 0
 
     def log_interaction(self, method_name, start_frame, end_frame, triggered, trigger_frame=None):
+        self._ensure_method_stats(method_name)
         self.stats[method_name]['annotations'].append({
             'start_frame': start_frame,
             'end_frame': end_frame,
